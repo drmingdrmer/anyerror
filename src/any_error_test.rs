@@ -108,7 +108,7 @@ fn test_any_error_from_error_ref() -> anyhow::Result<()> {
     let io_err = std::io::Error::new(ErrorKind::AddrInUse, "foo");
     let ae = AnyError::from(&io_err);
 
-    let want_str = r#"std::io::error::Error: foo"#;
+    let want_str = format!("{}: foo", std::any::type_name::<std::io::Error>());
     assert_eq!(want_str, ae.to_string());
     assert!(ae.source().is_none());
     assert!(ae.backtrace().is_none());

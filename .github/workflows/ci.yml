@@ -14,31 +14,26 @@ jobs:
           - "anyhow,backtrace"
 
     steps:
-      - name: Setup | Checkout
-        uses: actions/checkout@v2
+      - uses: actions/checkout@v4
 
-      - name: Setup | Toolchain
-        uses: actions-rs/toolchain@v1
+      - name: Set up the pinned nightly from rust-toolchain
+        uses: actions-rust-lang/setup-rust-toolchain@v1
         with:
-          toolchain: "nightly"
-          override: true
-          components: rustfmt, clippy
+          rustflags: ""
 
       - name: Unit Tests | nightly
-        uses: actions-rs/cargo@v1
-        with:
-          command: test
-          args: --features "${{ matrix.test_feature }}"
+        run: cargo test --features "$TEST_FEATURES"
         env:
+          TEST_FEATURES: ${{ matrix.test_feature }}
           RUST_LOG: debug
           RUST_BACKTRACE: full
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         if: failure()
         with:
-          path: |
-            _log/
+          name: nightly-logs-${{ strategy.job-index }}
+          path: _log/
 
   ut-stable:
     name: unittest with stable rust
@@ -50,61 +45,45 @@ jobs:
           - "anyhow"
 
     steps:
-      - name: Setup | Checkout
-        uses: actions/checkout@v2
+      - uses: actions/checkout@v4
 
-      - name: Setup | Toolchain
-        uses: actions-rs/toolchain@v1
+      - name: Set up stable Rust
+        uses: actions-rust-lang/setup-rust-toolchain@v1
         with:
-          toolchain: "stable"
-          override: true
-          components: rustfmt, clippy
+          toolchain: stable
+          rustflags: ""
 
       - name: Unit Tests | stable
-        uses: actions-rs/cargo@v1
-        with:
-          command: test
-          args: --features "${{ matrix.test_feature }}"
+        run: cargo +stable test --features "$TEST_FEATURES"
         env:
+          TEST_FEATURES: ${{ matrix.test_feature }}
           RUST_LOG: debug
           RUST_BACKTRACE: full
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         if: failure()
         with:
-          path: |
-            _log/
+          name: stable-logs-${{ strategy.job-index }}
+          path: _log/
 
   checks:
     name: other checks
     runs-on: ubuntu-latest
     steps:
-      - name: Setup | Checkout
-        uses: actions/checkout@v2
+      - uses: actions/checkout@v4
 
-
-      - name: Setup | Toolchain
-        uses: actions-rs/toolchain@v1
+      - name: Set up the pinned nightly from rust-toolchain
+        uses: actions-rust-lang/setup-rust-toolchain@v1
         with:
-          toolchain: "nightly"
-          override: true
           components: rustfmt, clippy
-
+          rustflags: ""
 
       - name: Build
-        uses: actions-rs/cargo@v1
-        with:
-          command: build
-          args: --release --all-features
-
+        run: cargo build --release --all-features
 
       - name: Format
-        uses: actions-rs/cargo@v1
-        with:
-          command: fmt
-          args: --all -- --check
-
+        run: cargo fmt --all -- --check
 
       - name: Clippy
         shell: bash
