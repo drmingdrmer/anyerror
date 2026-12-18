@@ -234,3 +234,6 @@ pub fn backtrace_str() -> Option<String> {
     #[cfg(not(feature = "backtrace"))]
     return None;
 }
+
+#[cfg(test)]
+mod any_error_prop_test;
